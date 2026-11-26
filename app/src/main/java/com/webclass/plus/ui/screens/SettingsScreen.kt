@@ -332,37 +332,41 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsSectionHeader(title: String) {
+    val newUiEnabled = com.webclass.plus.ui.theme.LocalNewUiEnabled.current
     Row(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(4.dp).height(18.dp)
-        ) {}
+        if (!newUiEnabled) {
+            Surface(
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(4.dp).height(18.dp)
+            ) {}
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = if (newUiEnabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
         )
     }
 }
 
 @Composable
 fun SettingsIconBadge(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val newUiEnabled = com.webclass.plus.ui.theme.LocalNewUiEnabled.current
     Surface(
         modifier = Modifier.size(40.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        shape = if (newUiEnabled) MaterialTheme.shapes.small else MaterialTheme.shapes.medium,
+        color = if (newUiEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 icon, null,
                 modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = if (newUiEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary
             )
         }
     }

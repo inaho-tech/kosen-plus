@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.webclass.plus.util.ThemeSource
 
@@ -210,6 +211,7 @@ fun WebClassTheme(
     themeSource: ThemeSource = ThemeSource.DYNAMIC_COLOR,
     seedColor: Int? = null,
     wallpaperBackgroundAlpha: Float = 0.55f,
+    newUiEnabled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     // Cache Typography to prevent recreation on every recomposition
@@ -335,10 +337,12 @@ fun WebClassTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = adjustedColorScheme,
-        typography = typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalNewUiEnabled provides newUiEnabled) {
+        MaterialTheme(
+            colorScheme = if (newUiEnabled) newUiColorScheme(adjustedColorScheme) else adjustedColorScheme,
+            typography = if (newUiEnabled) newUiTypography(typography) else typography,
+            shapes = if (newUiEnabled) NewUiShapes else Shapes,
+            content = content
+        )
+    }
 }

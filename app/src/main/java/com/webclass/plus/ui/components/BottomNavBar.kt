@@ -16,6 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.webclass.plus.R
+import com.webclass.plus.ui.theme.LocalNewUiEnabled
 
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Description
@@ -66,6 +69,7 @@ fun BottomNavBar(
     onNavigate: (String) -> Unit
 ) {
     val items = getNavItems(showBookmarks)
+    val newUiEnabled = LocalNewUiEnabled.current
     
     val containerColor = if (useWallpaper) {
         androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
@@ -79,22 +83,75 @@ fun BottomNavBar(
         androidx.compose.material3.NavigationBarDefaults.Elevation
     }
     
-    NavigationBar(
-        containerColor = containerColor,
-        tonalElevation = tonalElevation
-    ) {
-        items.forEach { item ->
-            NavigationBarItem(
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = stringResource(item.labelResId)
-                    )
-                },
-                label = { Text(text = stringResource(item.labelResId)) },
-                selected = selectedRoute.startsWith(item.route),
-                onClick = { onNavigate(item.route) }
-            )
+    if (newUiEnabled) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(32.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 3.dp,
+                shadowElevation = 1.dp
+            ) {
+                NavigationBar(
+                    modifier = Modifier.height(72.dp),
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0)
+                ) {
+                    items.forEach { item ->
+                        NavigationBarItem(
+                            icon = {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = stringResource(item.labelResId)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(item.labelResId),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            },
+                            selected = selectedRoute.startsWith(item.route),
+                            onClick = { onNavigate(item.route) },
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        NavigationBar(
+            containerColor = containerColor,
+            tonalElevation = tonalElevation
+        ) {
+            items.forEach { item ->
+                NavigationBarItem(
+                    icon = {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = stringResource(item.labelResId)
+                        )
+                    },
+                    label = { Text(text = stringResource(item.labelResId)) },
+                    selected = selectedRoute.startsWith(item.route),
+                    onClick = { onNavigate(item.route) }
+                )
+            }
         }
     }
 }
@@ -110,13 +167,16 @@ fun SideNavRail(
     onNavigate: (String) -> Unit
 ) {
     val items = getNavItems(showBookmarks)
+    val newUiEnabled = LocalNewUiEnabled.current
     val width by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (isCollapsed) 76.dp else 280.dp,
         label = "SidebarWidth"
     )
 
     val surfaceColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
-    val railBackgroundColor = if (surfaceColor.alpha < 1f) {
+    val railBackgroundColor = if (newUiEnabled) {
+        androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+    } else if (surfaceColor.alpha < 1f) {
         surfaceColor.copy(alpha = 0.92f)
     } else {
         surfaceColor
@@ -124,7 +184,11 @@ fun SideNavRail(
 
     androidx.compose.material3.Surface(
         color = railBackgroundColor,
-        modifier = Modifier.width(width).fillMaxHeight(),
+        modifier = Modifier
+            .width(width)
+            .fillMaxHeight()
+            .then(if (newUiEnabled) Modifier.padding(10.dp) else Modifier),
+        shape = if (newUiEnabled) RoundedCornerShape(28.dp) else androidx.compose.ui.graphics.RectangleShape,
         tonalElevation = 0.dp
     ) {
         Column(
@@ -259,7 +323,7 @@ fun SideNavRail(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 2.dp),
-                            shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+                            shape = if (newUiEnabled) RoundedCornerShape(24.dp) else androidx.compose.material3.MaterialTheme.shapes.medium,
                             color = if (selected)
                                 androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
                             else

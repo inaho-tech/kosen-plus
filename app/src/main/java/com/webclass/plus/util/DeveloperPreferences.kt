@@ -29,6 +29,7 @@ class DeveloperPreferences(private val context: Context) {
     private val APPLY_CUSTOM_CONTENT_UI = booleanPreferencesKey("apply_custom_content_ui")
     private val SPOOF_NAME_ENABLED = booleanPreferencesKey("spoof_name_enabled")
     private val SPOOF_NAME = stringPreferencesKey("spoof_name")
+    private val NEW_UI_ENABLED = booleanPreferencesKey("new_ui_enabled")
 
     // Flows
     val mockModeEnabledFlow: Flow<Boolean> = context.developerDataStore.data
@@ -94,6 +95,11 @@ class DeveloperPreferences(private val context: Context) {
     val spoofNameFlow: Flow<String> = context.developerDataStore.data
         .map { preferences ->
             preferences[SPOOF_NAME] ?: ""
+        }.distinctUntilChanged()
+
+    val newUiEnabledFlow: Flow<Boolean> = context.developerDataStore.data
+        .map { preferences ->
+            preferences[NEW_UI_ENABLED] ?: false
         }.distinctUntilChanged()
 
     // Setters
@@ -172,6 +178,12 @@ class DeveloperPreferences(private val context: Context) {
     suspend fun setSpoofName(name: String) {
         context.developerDataStore.edit { preferences ->
             preferences[SPOOF_NAME] = name
+        }
+    }
+
+    suspend fun setNewUiEnabled(enabled: Boolean) {
+        context.developerDataStore.edit { preferences ->
+            preferences[NEW_UI_ENABLED] = enabled
         }
     }
 }
