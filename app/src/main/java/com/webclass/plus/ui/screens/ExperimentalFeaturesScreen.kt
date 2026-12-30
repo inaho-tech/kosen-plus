@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.webclass.plus.util.ThemePreferences
-import com.webclass.plus.util.DeveloperPreferences
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,7 +28,6 @@ fun ExperimentalFeaturesScreen(
 ) {
     val context = LocalContext.current
     val themePreferences = remember { ThemePreferences(context) }
-    val developerPreferences = remember { DeveloperPreferences(context) }
     val scope = rememberCoroutineScope()
     
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -105,18 +103,6 @@ fun ExperimentalFeaturesScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 shape = MaterialTheme.shapes.large
             ) {
-                val newUiEnabled by developerPreferences.newUiEnabledFlow.collectAsState(initial = false)
-
-                SettingsSwitchItem(
-                    icon = Icons.Outlined.AutoFixHigh,
-                    title = "新しいUI",
-                    subtitle = "Material Design 3を基に、アプリ全体とナビゲーションを再設計します",
-                    checked = newUiEnabled,
-                    onCheckedChange = { scope.launch { developerPreferences.setNewUiEnabled(it) } }
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
                 val hideSplashScreen by themePreferences.hideSplashScreenFlow.collectAsState(initial = false)
 
                 SettingsSwitchItem(

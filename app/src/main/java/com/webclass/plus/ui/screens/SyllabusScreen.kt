@@ -1984,31 +1984,32 @@ private fun SyllabusSimulatorView(
             simEntries.forEachIndexed { index, _ -> put(index, "100") }
         }
     }
+    var targetResult by remember(simEntries) { mutableStateOf<Pair<Int, String>?>(null) }
 
     // Calculate total score dynamically
-    val totalScore = simEntries.mapIndexed { index, entry ->
-        val scoreVal = scores[index] ?: 0f
-        (scoreVal / 100f) * entry.weight
-    }.sum()
+    val rawTotal = simEntries.indices.sumOf { index ->
+        (scores[index] ?: 0f).toDouble() * simEntries[index].weight / 100.0
+    }
+    val totalScore = if (kotlin.math.abs(rawTotal - 60.0) < 0.00001) 60.0 else rawTotal
 
     // Grade and color configuration based on Material 3 design values
     val (gradeLetter, gradeColor, gradeBgColor) = when {
-        totalScore >= 90f -> Triple(
+        totalScore >= 90.0 -> Triple(
             "秀",
             MaterialTheme.colorScheme.primary,
             MaterialTheme.colorScheme.primaryContainer
         )
-        totalScore >= 80f -> Triple(
+        totalScore >= 80.0 -> Triple(
             "優",
             MaterialTheme.colorScheme.secondary,
             MaterialTheme.colorScheme.secondaryContainer
         )
-        totalScore >= 70f -> Triple(
+        totalScore >= 70.0 -> Triple(
             "良",
             MaterialTheme.colorScheme.tertiary,
             MaterialTheme.colorScheme.tertiaryContainer
         )
-        totalScore >= 60f -> Triple(
+        totalScore >= 60.0 -> Triple(
             "可",
             MaterialTheme.colorScheme.onSurfaceVariant,
             MaterialTheme.colorScheme.surfaceVariant
@@ -2063,7 +2064,7 @@ private fun SyllabusSimulatorView(
                         drawArc(
                             color = activeColor,
                             startAngle = -90f,
-                            sweepAngle = (totalScore / 100f) * 360f,
+                            sweepAngle = (totalScore / 100.0 * 360.0).toFloat(),
                             useCenter = false,
                             topLeft = androidx.compose.ui.geometry.Offset(strokeWidth / 2, strokeWidth / 2),
                             size = androidx.compose.ui.geometry.Size(size.width - strokeWidth, size.height - strokeWidth),
@@ -2217,8 +2218,10 @@ private fun SyllabusSimulatorView(
                                 Slider(
                                     value = currentScore,
                                     onValueChange = {
-                                        scores[index] = it
-                                        scoreInputs[index] = it.roundToInt().toString()
+                                        val rounded = it.roundToInt()
+                                        scores[index] = rounded.toFloat()
+                                        scoreInputs[index] = rounded.toString()
+                                        targetResult = null
                                     },
                                     valueRange = 0f..100f,
                                     modifier = Modifier.weight(1f),
@@ -2232,15 +2235,11 @@ private fun SyllabusSimulatorView(
                                 OutlinedTextField(
                                     value = scoreInputs[index] ?: currentScore.roundToInt().toString(),
                                     onValueChange = { input ->
-                                        val digits = input.filter(Char::isDigit).take(3)
-                                        val parsed = digits.toIntOrNull()
-                                        scoreInputs[index] = when {
-                                            parsed == null -> ""
-                                            parsed > 100 -> "100"
-                                            else -> digits
-                                        }
-                                        if (parsed != null) {
-                                            scores[index] = parsed.coerceIn(0, 100).toFloat()
+                                        if (input.matches(Regex("[0-9]{0,3}(\\.[0-9]{0,2})?"))) {
+                                            val parsed = input.toFloatOrNull()
+                                            scoreInputs[index] = if (parsed != null && parsed > 100f) "100" else input
+                                            if (parsed != null) scores[index] = parsed.coerceIn(0f, 100f)
+                                            targetResult = null
                                         }
                                     },
                                     modifier = Modifier.width(92.dp),
@@ -2249,7 +2248,7 @@ private fun SyllabusSimulatorView(
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     shape = RoundedCornerShape(12.dp)
                                 )
                             }
@@ -2273,6 +2272,7 @@ private fun SyllabusSimulatorView(
                                         onClick = {
                                             scores[index] = preset.toFloat()
                                             scoreInputs[index] = preset.toString()
+                                            targetResult = null
                                         },
                                         shape = CircleShape,
                                         color = if (isActive) {
@@ -2302,6 +2302,31 @@ private fun SyllabusSimulatorView(
                                         }
                                     }
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val weight = entry.weight.toDouble()
+                                    val otherTotal = rawTotal - currentScore.toDouble() * weight / 100.0
+                                    val result = when {
+                                        weight <= 0.0 -> "配点が0のため、この項目を変更しても総合点は変わりません。"
+                                        otherTotal > 60.00001 ->
+                                            "この項目を0点にしても、総合点は${String.format("%.2f", otherTotal)}点です。"
+                                        otherTotal + weight < 59.99999 ->
+                                            "この項目を100点にしても、総合点は${String.format("%.2f", otherTotal + weight)}点です。"
+                                        else -> {
+                                            val hundredths = kotlin.math.ceil((60.0 - otherTotal) / weight * 10_000.0 - 0.00001)
+                                                .toInt().coerceIn(0, 10_000)
+                                            val required = hundredths / 100f
+                                            scores[index] = required
+                                            scoreInputs[index] = required.toString().removeSuffix(".0")
+                                            "この項目を${scoreInputs[index]}点に設定しました。"
+                                        }
+                                    }
+                                    targetResult = index to result
+                                }
+                            ) { Text("この項目を調整して総合60点にする") }
+                            targetResult?.takeIf { it.first == index }?.let {
+                                Text(it.second, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

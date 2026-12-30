@@ -12,8 +12,8 @@ android {
         applicationId = "com.webclass.plus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 33
-        versionName = "4.5.4"
+        versionCode = 34
+        versionName = "4.5.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

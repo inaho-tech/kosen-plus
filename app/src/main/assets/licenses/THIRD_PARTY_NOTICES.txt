@@ -15,9 +15,19 @@ Apache License 2.0 components
 - Okio
 - PDFBox-Android
 - Highlights
+- Roboto Medium (Copyright 2011 Google Inc. All Rights Reserved.)
 
 These components are licensed under the Apache License, Version 2.0.
 The complete license text follows this notice in the app.
+
+C toolchain
+----------------------------------------
+- YoWASP Clang/LLD (Apache License 2.0) and LLVM/Clang/LLD
+  (Apache License 2.0 with LLVM Exceptions)
+- YoWASP JavaScript runtime (ISC)
+- @bjorn3/browser_wasi_shim (MIT)
+- wasi-libc (Apache License 2.0 with LLVM Exceptions), including
+  musl, cloudlibc, musl-fts and emmalloc under their respective licenses.
 
 
 Dark Reader

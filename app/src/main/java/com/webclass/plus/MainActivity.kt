@@ -117,7 +117,6 @@ class MainActivity : ComponentActivity() {
             val hideSplashScreen by themePreferences.hideSplashScreenFlow.collectAsState(initial = false)
             val hasSeenWelcomeScreen by themePreferences.hasSeenWelcomeScreenFlow.collectAsState(initial = false)
             val alwaysShowWelcomeScreen by developerPreferences.alwaysShowWelcomeScreenFlow.collectAsState(initial = false)
-            val newUiEnabled by developerPreferences.newUiEnabledFlow.collectAsState(initial = false)
             
             val useWallpaper by themePreferences.useWallpaperFlow.collectAsState(initial = false)
             val wallpaperPath by themePreferences.wallpaperPathFlow.collectAsState(initial = "")
@@ -203,8 +202,7 @@ class MainActivity : ComponentActivity() {
                 wallpaperColorScheme = wallpaperColorScheme,
                 themeSource = themeSource,
                 seedColor = if (themeSource == ThemeSource.COLOR_SEED) seedColor else null,
-                wallpaperBackgroundAlpha = wallpaperBackgroundAlpha,
-                newUiEnabled = newUiEnabled
+                wallpaperBackgroundAlpha = wallpaperBackgroundAlpha
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

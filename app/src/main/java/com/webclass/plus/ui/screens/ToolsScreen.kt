@@ -57,7 +57,8 @@ import java.util.UUID
 
 enum class ToolsPage {
     LIST, ATTENDANCE, LIBRARY_SEARCH, POMODORO, STOPWATCH, TODO, UNIT_CONVERTER, SILENT_CAMERA,
-    OTHELLO, GOMOKU, NUMBER_MERGE, AIR_HOCKEY, MINE_SWEEPER, FLAPPY_SKY, REACTION_TEST
+    OTHELLO, GOMOKU, NUMBER_MERGE, AIR_HOCKEY, MINE_SWEEPER, FLAPPY_SKY, REACTION_TEST,
+    PDF_EDITOR, PHOTO_PDF, C_EDITOR
 }
 
 
@@ -160,6 +161,9 @@ fun ToolsScreen(
                                 ToolsPage.MINE_SWEEPER -> "マインスイーパ"
                                 ToolsPage.FLAPPY_SKY -> "Flappy Sky"
                                 ToolsPage.REACTION_TEST -> "反射神経テスト"
+                                ToolsPage.PDF_EDITOR -> "PDF編集"
+                                ToolsPage.PHOTO_PDF -> "画像からPDF"
+                                ToolsPage.C_EDITOR -> "C言語エディター"
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -241,7 +245,6 @@ fun ToolsScreen(
             ) { page ->
                 when (page) {
                     ToolsPage.LIST -> ToolsListDashboard(
-                        useWallpaper = useWallpaper,
                         isWideScreen = isWideScreen,
                         onSelectPage = { page ->
                             if (page == ToolsPage.ATTENDANCE || page == ToolsPage.LIBRARY_SEARCH) {
@@ -318,6 +321,9 @@ fun ToolsScreen(
                         isWideScreen = isWideScreen
                     )
                     ToolsPage.REACTION_TEST -> ReactionTestScreen(isWideScreen = isWideScreen)
+                    ToolsPage.PDF_EDITOR -> PdfToolsScreen(fromImages = false)
+                    ToolsPage.PHOTO_PDF -> PdfToolsScreen(fromImages = true)
+                    ToolsPage.C_EDITOR -> CEditorScreen()
                 }
             }
 
@@ -356,7 +362,7 @@ fun ToolsScreen(
 }
 
 private enum class ToolGenre {
-    KOSEN, STUDY, RELAXATION
+    KOSEN, FILES, STUDY, RELAXATION
 }
 
 private data class ToolItem(
@@ -373,6 +379,21 @@ private data class ToolItem(
 @Composable
 private fun getToolItems(): List<ToolItem> {
     return listOf(
+        ToolItem(
+            ToolsPage.PDF_EDITOR, "PDF編集", "ページの回転・並べ替え・文字の置換",
+            Icons.Default.PictureAsPdf, MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer, ToolGenre.FILES
+        ),
+        ToolItem(
+            ToolsPage.PHOTO_PDF, "画像からPDF", "撮影した写真や端末の画像をPDFとして保存",
+            Icons.Default.Collections, MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer, ToolGenre.FILES
+        ),
+        ToolItem(
+            ToolsPage.C_EDITOR, "C言語エディター", "ソースの編集・保存・コンパイル・実行",
+            Icons.Default.Code, MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer, ToolGenre.FILES
+        ),
         ToolItem(
             page = ToolsPage.SILENT_CAMERA,
             title = "無音カメラ",
@@ -503,482 +524,107 @@ private fun getToolItems(): List<ToolItem> {
     )
 }
 
-@Composable
-private fun ToolsSectionHeader(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = tint
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ToolsListDashboard(
-    useWallpaper: Boolean,
     isWideScreen: Boolean,
     onSelectPage: (ToolsPage) -> Unit
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedGenre by rememberSaveable { mutableStateOf<ToolGenre?>(null) }
-
-    val allTools = getToolItems()
-    val filteredTools = remember(searchQuery, selectedGenre, allTools) {
-        allTools.filter { item ->
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.title.contains(searchQuery, ignoreCase = true) ||
-                    item.description.contains(searchQuery, ignoreCase = true)
-            val matchesGenre = selectedGenre == null || item.genre == selectedGenre
-            matchesSearch && matchesGenre
-        }
+    var query by rememberSaveable { mutableStateOf("") }
+    var genre by rememberSaveable { mutableStateOf<ToolGenre?>(null) }
+    val tools = getToolItems()
+    val labels = mapOf(
+        ToolGenre.KOSEN to "学校",
+        ToolGenre.FILES to "ファイル・開発",
+        ToolGenre.STUDY to "学習・実用",
+        ToolGenre.RELAXATION to "ゲーム"
+    )
+    val visible = tools.filter {
+        (genre == null || it.genre == genre) &&
+            (it.title.contains(query.trim(), ignoreCase = true) ||
+                it.description.contains(query.trim(), ignoreCase = true))
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxHeight().widthIn(max = 1140.dp).fillMaxWidth(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Search Bar (syllabus style)
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("ツール名や説明で検索") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = if (searchQuery.isNotEmpty()) {
-                {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = "クリア")
-                    }
-                }
-            } else null,
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-        )
-
-        // Filters Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = selectedGenre == null,
-                onClick = { selectedGenre = null },
-                label = { Text("すべて") },
-                leadingIcon = if (selectedGenre == null) {
-                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                } else null
-            )
-
-            FilterChip(
-                selected = selectedGenre == ToolGenre.KOSEN,
-                onClick = { selectedGenre = ToolGenre.KOSEN },
-                label = { Text("高専") },
-                leadingIcon = if (selectedGenre == ToolGenre.KOSEN) {
-                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                } else null
-            )
-
-            FilterChip(
-                selected = selectedGenre == ToolGenre.STUDY,
-                onClick = { selectedGenre = ToolGenre.STUDY },
-                label = { Text("勉強効率化") },
-                leadingIcon = if (selectedGenre == ToolGenre.STUDY) {
-                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                } else null
-            )
-
-            FilterChip(
-                selected = selectedGenre == ToolGenre.RELAXATION,
-                onClick = { selectedGenre = ToolGenre.RELAXATION },
-                label = { Text("息抜き・脳トレ") },
-                leadingIcon = if (selectedGenre == ToolGenre.RELAXATION) {
-                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
-                } else null
-            )
-        }
-
-        if (searchQuery.isBlank() && selectedGenre == null) {
-            val quickPages = listOf(
-                ToolsPage.SILENT_CAMERA,
-                ToolsPage.TODO,
-                ToolsPage.STOPWATCH,
-                ToolsPage.UNIT_CONVERTER
-            )
-            val quickTools = quickPages.mapNotNull { page -> allTools.firstOrNull { it.page == page } }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
+        item("filters") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "クイックアクセス",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "よく使う機能",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    quickTools.forEach { tool ->
-                        ToolQuickAccessCard(
-                            tool = tool,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelectPage(tool.page) }
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        { IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "検索をクリア") } }
+                    } else null,
+                    placeholder = { Text("ツールを検索") },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = genre == null, onClick = { genre = null }, label = { Text("すべて") })
+                    labels.forEach { (category, label) ->
+                        FilterChip(
+                            selected = genre == category,
+                            onClick = { genre = if (genre == category) null else category },
+                            label = { Text(label) }
                         )
                     }
                 }
             }
         }
-
-        // List Content
-        if (filteredTools.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 40.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Text(
-                        text = "該当するツールが見つかりませんでした",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            if (isWideScreen) {
-                // Wide screen layout: 2 columns
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    if (selectedGenre == null) {
-                        // "すべて" layout: attendance/study on left, relaxation on right
-                        val kosenTools = filteredTools.filter { it.genre == ToolGenre.KOSEN }
-                        val studyTools = filteredTools.filter { it.genre == ToolGenre.STUDY }
-                        val relaxationTools = filteredTools.filter { it.genre == ToolGenre.RELAXATION }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            if (kosenTools.isNotEmpty()) {
-                                ToolsSectionHeader(
-                                    title = "高専",
-                                    icon = Icons.Default.HowToReg,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                                kosenTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-
-                            if (studyTools.isNotEmpty()) {
-                                ToolsSectionHeader(
-                                    title = "勉強効率化",
-                                    icon = Icons.Default.School,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                studyTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            if (relaxationTools.isNotEmpty()) {
-                                ToolsSectionHeader(
-                                    title = "息抜き・脳トレ",
-                                    icon = Icons.Default.Extension,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                                relaxationTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        // Single category filtered wide layout: balanced 2 columns
-                        val leftTools = filteredTools.filterIndexed { index, _ -> index % 2 == 0 }
-                        val rightTools = filteredTools.filterIndexed { index, _ -> index % 2 != 0 }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            leftTools.forEach { tool ->
-                                ToolDashboardCard(
-                                    title = tool.title,
-                                    description = tool.description,
-                                    icon = tool.icon,
-                                    iconContainerColor = tool.iconContainerColor,
-                                    iconColor = tool.iconColor,
-                                    useWallpaper = useWallpaper,
-                                    isBeta = tool.isBeta,
-                                    onClick = { onSelectPage(tool.page) }
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            rightTools.forEach { tool ->
-                                ToolDashboardCard(
-                                    title = tool.title,
-                                    description = tool.description,
-                                    icon = tool.icon,
-                                    iconContainerColor = tool.iconContainerColor,
-                                    iconColor = tool.iconColor,
-                                    useWallpaper = useWallpaper,
-                                    isBeta = tool.isBeta,
-                                    onClick = { onSelectPage(tool.page) }
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Smartphone layout: 1 column
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    if (selectedGenre == null) {
-                        // "すべて" layout: kosen category, then study category, then divider, then relaxation category
-                        val kosenTools = filteredTools.filter { it.genre == ToolGenre.KOSEN }
-                        val studyTools = filteredTools.filter { it.genre == ToolGenre.STUDY }
-                        val relaxationTools = filteredTools.filter { it.genre == ToolGenre.RELAXATION }
-
-                        if (kosenTools.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ToolsSectionHeader(
-                                    title = "高専",
-                                    icon = Icons.Default.HowToReg,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                                kosenTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (kosenTools.isNotEmpty() && (studyTools.isNotEmpty() || relaxationTools.isNotEmpty())) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-
-                        if (studyTools.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ToolsSectionHeader(
-                                    title = "勉強効率化",
-                                    icon = Icons.Default.School,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                studyTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (studyTools.isNotEmpty() && relaxationTools.isNotEmpty()) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-
-                        if (relaxationTools.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ToolsSectionHeader(
-                                    title = "息抜き・脳トレ",
-                                    icon = Icons.Default.Extension,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                                relaxationTools.forEach { tool ->
-                                    ToolDashboardCard(
-                                        title = tool.title,
-                                        description = tool.description,
-                                        icon = tool.icon,
-                                        iconContainerColor = tool.iconContainerColor,
-                                        iconColor = tool.iconColor,
-                                        useWallpaper = useWallpaper,
-                                        isBeta = tool.isBeta,
-                                        onClick = { onSelectPage(tool.page) }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        // Single category filtered layout
-                        val isStudy = selectedGenre == ToolGenre.STUDY
-                        val isKosen = selectedGenre == ToolGenre.KOSEN
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ToolsSectionHeader(
-                                title = when {
-                                    isKosen -> "高専"
-                                    isStudy -> "勉強効率化"
-                                    else -> "息抜き・脳トレ"
-                                },
-                                icon = when {
-                                    isKosen -> Icons.Default.HowToReg
-                                    isStudy -> Icons.Default.School
-                                    else -> Icons.Default.Extension
-                                },
-                                tint = when {
-                                    isKosen -> MaterialTheme.colorScheme.secondary
-                                    isStudy -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.tertiary
-                                }
-                            )
-                            filteredTools.forEach { tool ->
-                                ToolDashboardCard(
-                                    title = tool.title,
-                                    description = tool.description,
-                                    icon = tool.icon,
-                                    iconContainerColor = tool.iconContainerColor,
-                                    iconColor = tool.iconColor,
-                                    useWallpaper = useWallpaper,
-                                    isBeta = tool.isBeta,
-                                    onClick = { onSelectPage(tool.page) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        if (visible.isEmpty()) {
+            item("empty") { Text("該当するツールがありません", Modifier.padding(vertical = 16.dp)) }
         }
-    }
-}
-
-@Composable
-private fun ToolQuickAccessCard(
-    tool: ToolItem,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.height(104.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = tool.iconContainerColor.copy(alpha = 0.72f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Icon(
-                imageVector = tool.icon,
-                contentDescription = null,
-                tint = tool.iconColor,
-                modifier = Modifier.size(25.dp)
-            )
-            Text(
-                text = tool.title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+        labels.forEach { (category, label) ->
+            val group = visible.filter { it.genre == category }
+            if (group.isNotEmpty()) {
+                item(category.name) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            label, Modifier.padding(start = 4.dp),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        group.chunked(if (isWideScreen) 2 else 1).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { tool ->
+                                    Surface(
+                                        onClick = { onSelectPage(tool.page) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = MaterialTheme.colorScheme.surfaceContainer
+                                    ) {
+                                        ListItem(
+                                            headlineContent = { Text(if (tool.isBeta) "${tool.title}（試験版）" else tool.title) },
+                                            supportingContent = {
+                                                Text(tool.description, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            },
+                                            leadingContent = {
+                                                Surface(shape = MaterialTheme.shapes.small, color = tool.iconContainerColor) {
+                                                    Icon(
+                                                        tool.icon, contentDescription = null,
+                                                        tint = com.webclass.plus.ui.theme.readableInk(tool.iconColor, tool.iconContainerColor),
+                                                        modifier = Modifier.padding(10.dp).size(22.dp)
+                                                    )
+                                                }
+                                            },
+                                            trailingContent = {
+                                                Icon(Icons.Default.ChevronRight, contentDescription = null)
+                                            },
+                                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                                        )
+                                    }
+                                }
+                                if (isWideScreen && row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

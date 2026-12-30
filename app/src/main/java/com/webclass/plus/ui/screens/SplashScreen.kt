@@ -20,9 +20,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.webclass.plus.R
 import kotlinx.coroutines.delay
 
 @Composable
@@ -518,7 +520,7 @@ fun HyperSplashScreen(
             ) {
                 // Tertiary shadow (Offset bottom-right)
                 Text(
-                    text = "Kosen+",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displayMedium,
                     color = tertiaryColor,
                     fontWeight = FontWeight.Bold,
@@ -531,7 +533,7 @@ fun HyperSplashScreen(
 
                 // Primary shadow (Offset top-left)
                 Text(
-                    text = "Kosen+",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displayMedium,
                     color = primaryColor,
                     fontWeight = FontWeight.Bold,
@@ -544,7 +546,7 @@ fun HyperSplashScreen(
 
                 // High intensity solid text core (Uses theme onSurface for perfect readability)
                 Text(
-                    text = "Kosen+",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displayMedium,
                     color = onSurface,
                     fontWeight = FontWeight.Bold,
@@ -556,9 +558,9 @@ fun HyperSplashScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Futuristic slow reveal subtitle
+            // Developer credit
             Text(
-                text = "高専生活をもっと便利に",
+                text = stringResource(R.string.developer_name),
                 style = MaterialTheme.typography.bodyMedium,
                 color = onSurfaceVariant,
                 fontWeight = FontWeight.Medium,
@@ -783,7 +785,7 @@ fun StandardSplashScreen(
 
             // App Name Text
             Text(
-                text = "Kosen+",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
@@ -796,9 +798,9 @@ fun StandardSplashScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Subtitle / Tagline
+            // Developer credit
             Text(
-                text = "高専生活をもっと便利に",
+                text = stringResource(R.string.developer_name),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -911,7 +913,7 @@ fun LightweightSplashScreen(
 
             // App Name Text
             Text(
-                text = "Kosen+",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
@@ -919,9 +921,9 @@ fun LightweightSplashScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Subtitle / Tagline
+            // Developer credit
             Text(
-                text = "高専生活をもっと便利に",
+                text = stringResource(R.string.developer_name),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alpha(0.8f)

@@ -17,6 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.webclass.plus.ui.theme.readableInk
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,21 +66,30 @@ fun ReactionTestScreen(isWideScreen: Boolean) {
         phase = ReactionPhase.RESULT
     }
 
+    val colors = MaterialTheme.colorScheme
+    val primary = colors.primary.copy(alpha = 1f)
+    val primaryLight = primary.luminance()
+    val waiting = listOf(colors.surfaceContainerHigh, colors.inverseSurface, colors.surfaceBright)
+        .map { it.copy(alpha = 1f) }
+        .firstOrNull {
+            val light = it.luminance()
+            (maxOf(light, primaryLight) + 0.05f) / (minOf(light, primaryLight) + 0.05f) >= 3f
+        } ?: readableInk(Color.Black, primary)
     val testColor = when (phase) {
-        ReactionPhase.READY -> Color(0xFF1B8F4D)
+        ReactionPhase.READY -> primary
         ReactionPhase.TOO_EARLY -> MaterialTheme.colorScheme.errorContainer
-        ReactionPhase.WAITING -> MaterialTheme.colorScheme.tertiaryContainer
+        ReactionPhase.WAITING -> waiting
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val testContentColor = when (phase) {
-        ReactionPhase.READY -> Color.White
+        ReactionPhase.READY -> readableInk(colors.onPrimary, primary)
         ReactionPhase.TOO_EARLY -> MaterialTheme.colorScheme.onErrorContainer
-        ReactionPhase.WAITING -> MaterialTheme.colorScheme.onTertiaryContainer
+        ReactionPhase.WAITING -> readableInk(colors.onSurface, waiting)
         else -> MaterialTheme.colorScheme.onSurface
     }
     val title = when (phase) {
         ReactionPhase.IDLE -> "準備はできましたか？"
-        ReactionPhase.WAITING -> "緑色になるまで待つ"
+        ReactionPhase.WAITING -> "待機中"
         ReactionPhase.READY -> "タップ！"
         ReactionPhase.RESULT -> "${resultMs} ms"
         ReactionPhase.TOO_EARLY -> "フライングです"
@@ -93,7 +104,7 @@ fun ReactionTestScreen(isWideScreen: Boolean) {
             resultMs < 350 -> "良い反応速度です"
             else -> "繰り返すと記録を伸ばせます"
         }
-        ReactionPhase.TOO_EARLY -> "緑色になる前にタップしました"
+        ReactionPhase.TOO_EARLY -> "合図が出る前にタップしました"
     }
 
     Column(
@@ -120,7 +131,7 @@ fun ReactionTestScreen(isWideScreen: Boolean) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("遊び方", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "画面が緑色に変わった瞬間にタップして、反応速度を測定します。",
+                        "「タップ！」が表示された瞬間にタップして、反応速度を測定します。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

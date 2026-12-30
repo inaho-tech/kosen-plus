@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kosen+</string>
+    <string name="developer_name" translatable="false">Inaho Tech</string>
     
     <!-- Bottom Navigation -->
     <string name="nav_home">学習</string>

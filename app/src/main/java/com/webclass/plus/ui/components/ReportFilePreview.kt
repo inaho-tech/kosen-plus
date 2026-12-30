@@ -357,7 +357,12 @@ private fun TextPreview(content: PreviewContent.TextFile) {
     }
 }
 
-private fun buildHighlightedText(code: String, language: String, darkMode: Boolean): AnnotatedString {
+internal fun buildHighlightedText(
+    code: String,
+    language: String,
+    darkMode: Boolean,
+    background: androidx.compose.ui.graphics.Color? = null
+): AnnotatedString {
     val syntaxLanguage = syntaxLanguageFor(language) ?: return AnnotatedString(code)
     val highlights = Highlights.Builder()
         .code(code)
@@ -373,11 +378,11 @@ private fun buildHighlightedText(code: String, language: String, darkMode: Boole
             val end = highlight.location.end.coerceIn(start, code.length)
             if (start == end) return@forEach
             when (highlight) {
-                is ColorHighlight -> addStyle(
-                    SpanStyle(color = androidx.compose.ui.graphics.Color(0xFF000000L or highlight.rgb.toLong())),
-                    start,
-                    end
-                )
+                is ColorHighlight -> {
+                    val tokenColor = androidx.compose.ui.graphics.Color(0xFF000000L or highlight.rgb.toLong())
+                    val ink = background?.let { com.webclass.plus.ui.theme.readableInk(tokenColor, it) } ?: tokenColor
+                    addStyle(SpanStyle(color = ink), start, end)
+                }
                 is BoldHighlight -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
             }
         }

@@ -2,25 +2,31 @@ package com.webclass.plus.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.webclass.plus.R
 import com.webclass.plus.util.UpdateChecker
 import kotlinx.coroutines.launch
 
@@ -116,15 +122,50 @@ fun AppInfoScreen(
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                     MetaListItem(
-                        headline = "開発者",
-                        supporting = "稲穂",
-                        leadingIcon = Icons.Outlined.Person
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    MetaListItem(
                         headline = "デバッガー",
                         supporting = "表記準備中",
                         leadingIcon = Icons.Outlined.BugReport
+                    )
+                }
+            }
+
+            item { SettingsSectionHeader("開発者とリポジトリ") }
+            item {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    ProjectLinkItem(
+                        title = stringResource(R.string.developer_name),
+                        subtitle = "GitHub · inaho-tech",
+                        url = "https://github.com/inaho-tech",
+                        leadingContent = {
+                            Image(
+                                painter = painterResource(R.drawable.inaho_tech_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.medium)
+                            )
+                        }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    ProjectLinkItem(
+                        title = "Kosen+ リポジトリ",
+                        subtitle = "GitHub · inaho-tech/kosen-plus",
+                        url = "https://github.com/inaho-tech/kosen-plus",
+                        leadingContent = { SettingsIconBadge(Icons.Outlined.Code) }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    ProjectLinkItem(
+                        title = "X",
+                        subtitle = "@inaho_tech",
+                        url = "https://x.com/inaho_tech",
+                        leadingContent = { SettingsIconBadge(Icons.Outlined.AlternateEmail) }
                     )
                 }
             }
@@ -168,7 +209,7 @@ fun AppInfoScreen(
                     }
                 ) {
                     ListItem(
-                        leadingContent = { SettingsIconBadge(icon = Icons.Default.OpenInNew) },
+                        leadingContent = { SettingsIconBadge(icon = Icons.AutoMirrored.Filled.OpenInNew) },
                         headlineContent = { Text("公式ページ", fontWeight = FontWeight.Medium) },
                         supportingContent = { Text("最新情報やお知らせを確認") },
                         trailingContent = {
@@ -264,8 +305,15 @@ private fun ThirdPartyNoticesDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val notices = remember {
         runCatching {
-            context.assets.open("licenses/THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() } +
-                "\n\n" + context.assets.open("licenses/APACHE-2.0.txt").bufferedReader().use { it.readText() }
+            listOf(
+                "THIRD_PARTY_NOTICES.txt", "APACHE-2.0.txt", "PDFBOX-NOTICES.txt", "LIBERATION-SANS-OFL.txt",
+                "LLVM.txt", "YOWASP-ISC.txt", "WASI-SHIM-MIT.txt", "WASI-LIBC-NOTICE.txt",
+                "WASI-LIBC-MUSL.txt", "WASI-LIBC-CLOUDLIBC.txt", "WASI-LIBC-FTS.txt",
+                "WASI-LIBC-EMMALLOC.txt"
+            )
+                .joinToString("\n\n") { name ->
+                    context.assets.open("licenses/$name").bufferedReader().use { it.readText() }
+                }
         }.getOrElse { "ライセンス本文を読み込めませんでした。" }
     }
     AlertDialog(
@@ -279,6 +327,33 @@ private fun ThirdPartyNoticesDialog(onDismiss: () -> Unit) {
             )
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("閉じる") } }
+    )
+}
+
+@Composable
+private fun ProjectLinkItem(
+    title: String,
+    subtitle: String,
+    url: String,
+    leadingContent: @Composable () -> Unit
+) {
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = leadingContent,
+        trailingContent = {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+        },
+        modifier = Modifier.clickable {
+            try {
+                uriHandler.openUri(url)
+            } catch (_: IllegalArgumentException) {
+                android.widget.Toast.makeText(context, "リンクを開けませんでした", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
@@ -301,7 +376,7 @@ private fun DataSourceListItem(name: String, detail: String, url: String) {
                 )
             }
         },
-        trailingContent = { Icon(Icons.Default.OpenInNew, contentDescription = "開く") },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "開く") },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
